@@ -9,10 +9,16 @@
         Tambah Alat
     </a>
 
-
     @if (session('success'))
         <div class="alert alert-success">
             {{ session('success') }}
+        </div>
+    @endif
+
+    {{-- TAMBAHAN ALERT ERROR --}}
+    @if (session('error'))
+        <div class="alert alert-danger">
+            {{ session('error') }}
         </div>
     @endif
 
@@ -48,7 +54,6 @@
                                 Hapus
                             </button>
                         </form>
-
 
                     </td>
                 </tr>

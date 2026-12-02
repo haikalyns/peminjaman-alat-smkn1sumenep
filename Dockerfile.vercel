@@ -1,0 +1,53 @@
+﻿
+# Tahap 1: Build frontend Vite
+FROM node:24-bookworm-slim AS frontend
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY . .
+RUN npm run build
+
+
+# Tahap 2: Menyiapkan Laravel dan FrankenPHP
+FROM dunglas/frankenphp:1-php8.4-bookworm AS backend
+
+RUN install-php-extensions \
+    pdo_pgsql \
+    mbstring \
+    intl \
+    zip \
+    opcache
+
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+ENV COMPOSER_ALLOW_SUPERUSER=1
+
+WORKDIR /app
+
+# Salin seluruh kode Laravel terlebih dahulu
+COPY . .
+
+# Salin hasil build Vite
+COPY --from=frontend /app/public/build ./public/build
+
+# Pasang konfigurasi FrankenPHP
+COPY Caddyfile /etc/frankenphp/Caddyfile
+
+# Install dependensi Laravel
+RUN composer install \
+    --no-dev \
+    --no-interaction \
+    --prefer-dist \
+    --optimize-autoloader
+
+# Siapkan direktori Laravel
+RUN mkdir -p \
+    storage/framework/cache \
+    storage/framework/sessions \
+    storage/framework/views \
+    storage/logs \
+    bootstrap/cache \
+    && chown -R www-data:www-data storage bootstrap/cache

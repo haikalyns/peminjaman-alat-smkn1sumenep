@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 namespace App\Http\Controllers\Admin;
 
@@ -7,10 +7,11 @@ use App\Models\Alat;
 use App\Models\Kategori;
 use App\Models\AktivitasLog;
 use Illuminate\Http\Request;
+use App\Models\Peminjaman;
 
 class AlatController extends Controller
 {
-    
+
 
     public function index()
     {
@@ -36,10 +37,10 @@ class AlatController extends Controller
         Alat::create($request->all());
 
         AktivitasLog::create([
-    'user_id' => $request->user()->id,
-    'role'    => 'admin',
-    'aksi'    => 'Admin menambahkan alat',
-]);
+            'user_id' => $request->user()->id,
+            'role'    => 'admin',
+            'aksi'    => 'Admin menambahkan alat',
+        ]);
 
         return redirect()->route('admin.alat.index')
             ->with('success', 'Data alat berhasil ditambahkan');
@@ -68,15 +69,22 @@ class AlatController extends Controller
 
     public function destroy(Alat $alat)
     {
+        // ðŸ”´ CEK apakah alat sedang dipakai di peminjaman
+        $cek = Peminjaman::where('alat_id', $alat->id)->exists();
+
+        if ($cek) {
+            return redirect()->route('admin.alat.index')
+                ->with('error', 'Alat tidak bisa dihapus karena sedang dipinjam');
+        }
+
         AktivitasLog::create([
-    'user_id' => auth()->id(),
-    'role'    => 'admin',
-    'aksi'    => 'Admin menghapus alat',
-]);
+            'user_id' => auth()->id(),
+            'role'    => 'admin',
+            'aksi'    => 'Admin menghapus alat',
+        ]);
         $alat->delete();
 
         return redirect()->route('admin.alat.index')
             ->with('success', 'Data alat berhasil dihapus');
     }
 }
-
